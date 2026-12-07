@@ -101,6 +101,72 @@ describe('Administración con datos de API', () => {
     expect(screen.queryByRole('row', { name: /Paula Contreras/ })).not.toBeInTheDocument()
   })
 
+  it('filtra usuarios por texto y estado', async () => {
+    const user = userEvent.setup()
+    renderAsAdmin(<Usuarios />)
+
+    await screen.findByRole('row', { name: /Paula Contreras/ })
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar usuario' }), 'Andrea')
+    expect(screen.getByRole('row', { name: /Andrea Muñoz/ })).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: /Paula Contreras/ })).not.toBeInTheDocument()
+    await user.clear(screen.getByRole('searchbox', { name: 'Buscar usuario' }))
+    await user.selectOptions(screen.getByLabelText('Estado'), 'inactive')
+    expect(screen.getByRole('row', { name: /María Soto/ })).toBeInTheDocument()
+  })
+
+  it('crea una invitación y permite copiar el enlace de activación', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    const fetchMock = vi.fn(defaultFetch)
+    vi.stubGlobal('fetch', fetchMock)
+    renderAsAdmin(<Usuarios />)
+
+    await user.click(await screen.findByRole('button', { name: '+ Crear usuario' }))
+    await user.type(screen.getByLabelText('Correo electrónico'), 'nueva@example.cl')
+    await user.selectOptions(screen.getByRole('combobox', { name: /Rol asignado/ }), 'DOCTOR')
+    await user.click(screen.getByRole('button', { name: 'Crear invitación' }))
+
+    const invitationLink = await screen.findByLabelText('Enlace de activación')
+    expect((invitationLink as HTMLInputElement).value).toContain('invite-token')
+    expect(fetchMock).toHaveBeenCalledWith('/api/v3/admin/invitations', expect.objectContaining({ method: 'POST' }))
+    await user.click(screen.getByRole('button', { name: 'Copiar enlace' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(invitationLink.getAttribute('value')))
+  })
+
+  it('edita los datos de un usuario y envía la actualización al servidor', async () => {
+    const user = userEvent.setup()
+    const fetchMock = vi.fn(defaultFetch)
+    vi.stubGlobal('fetch', fetchMock)
+    renderAsAdmin(<Usuarios />)
+    const row = await screen.findByRole('row', { name: /Paula Contreras/ })
+    await user.click(within(row).getByRole('button', { name: 'Editar' }))
+    await user.clear(screen.getByLabelText('Nombre'))
+    await user.type(screen.getByLabelText('Nombre'), 'Paula Andrea')
+    await user.click(screen.getByRole('button', { name: 'Guardar usuario' }))
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/users\/\d+$/),
+      expect.objectContaining({ method: 'PUT' }),
+    ))
+    expect(await screen.findByRole('row', { name: /Paula Contreras/ })).toBeInTheDocument()
+  })
+
+  it('confirma el cambio de estado de una cuenta', async () => {
+    const user = userEvent.setup()
+    const fetchMock = vi.fn(defaultFetch)
+    vi.stubGlobal('fetch', fetchMock)
+    renderAsAdmin(<Usuarios />)
+    const row = await screen.findByRole('row', { name: /Paula Contreras/ })
+    await user.click(within(row).getByRole('button', { name: 'Desactivar' }))
+    await user.click(screen.getByRole('button', { name: 'Desactivar cuenta' }))
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/users\/\d+\/status$/),
+      expect.objectContaining({ method: 'PATCH' }),
+    ))
+  })
+
   it('muestra roles existentes en modo de consulta y no permite cambiarlos', async () => {
     const fetchMock = vi.fn(defaultFetch)
     vi.stubGlobal('fetch', fetchMock)
@@ -180,10 +246,81 @@ describe('Administración con datos de API', () => {
     })
   })
 
+  it('filtra médicos por texto y estado', async () => {
+    const user = userEvent.setup()
+    renderAsAdmin(<Medicos />)
+    await screen.findByRole('row', { name: /Daniela Rojas/ })
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar médico' }), 'Luis')
+    expect(screen.getByRole('row', { name: /Luis Pérez/ })).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: /Daniela Rojas/ })).not.toBeInTheDocument()
+    await user.clear(screen.getByRole('searchbox', { name: 'Buscar médico' }))
+    await user.selectOptions(screen.getByLabelText('Estado'), 'inactive')
+    expect(screen.getByRole('row', { name: /María Soto/ })).toBeInTheDocument()
+    expect(screen.queryByRole('row', { name: /Daniela Rojas/ })).not.toBeInTheDocument()
+  })
+
+  it('valida registro y especialidades y permite cancelar un cambio de estado', async () => {
+    const user = userEvent.setup()
+    renderAsAdmin(<Medicos />)
+    const row = await screen.findByRole('row', { name: /Daniela Rojas/ })
+    await user.click(within(row).getByRole('button', { name: 'Editar' }))
+    await user.clear(screen.getByLabelText('N° registro médico'))
+    await user.selectOptions(screen.getByLabelText('Especialidad principal'), '')
+    await user.click(screen.getByRole('checkbox', { name: /Neurología/ }))
+    await user.click(screen.getByRole('button', { name: 'Guardar médico' }))
+    expect(await screen.findByText('El registro médico es obligatorio.')).toBeInTheDocument()
+    expect(screen.getByText('Selecciona al menos una especialidad.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    await user.click(within(row).getByRole('button', { name: 'Desactivar' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('¿Confirmas que deseas desactivar al médico Daniela Rojas?')
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('muestra error de servidor en el catálogo de especialidades en vez de datos locales', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))))
     renderAsAdmin(<Especialidades />)
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar las especialidades desde el servidor.')
     expect(screen.queryByRole('row', { name: new RegExp(mockSpecialties[0].specialtyName) })).not.toBeInTheDocument()
   })
+
+  it('valida el formulario y crea una especialidad', async () => {
+    const user = userEvent.setup()
+    const fetchMock = vi.fn(defaultFetch)
+    vi.stubGlobal('fetch', fetchMock)
+    renderAsAdmin(<Especialidades />)
+
+    await user.click(await screen.findByRole('button', { name: '+ Crear especialidad' }))
+    await user.click(screen.getByRole('button', { name: 'Guardar especialidad' }))
+    expect(await screen.findByText('El nombre de la especialidad es obligatorio.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Nombre'), 'Oftalmología')
+    await user.type(screen.getByLabelText('Descripción'), 'Atención neurológica')
+    await user.click(screen.getByRole('button', { name: 'Guardar especialidad' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v3/specialties', expect.objectContaining({ method: 'POST' })))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('edita especialidad y confirma su cambio de estado', async () => {
+    const user = userEvent.setup()
+    const fetchMock = vi.fn(defaultFetch)
+    vi.stubGlobal('fetch', fetchMock)
+    renderAsAdmin(<Especialidades />)
+    const row = await screen.findByRole('row', { name: new RegExp(mockSpecialties[0].specialtyName) })
+    await user.click(within(row).getByRole('button', { name: 'Editar' }))
+    await user.clear(screen.getByLabelText('Descripción'))
+    await user.type(screen.getByLabelText('Descripción'), 'Descripción actualizada')
+    await user.click(screen.getByRole('button', { name: 'Guardar especialidad' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/specialties\/\d+$/), expect.objectContaining({ method: 'PUT' }),
+    ))
+
+    const updatedRow = await screen.findByRole('row', { name: new RegExp(mockSpecialties[0].specialtyName) })
+    await user.click(within(updatedRow).getByRole('button', { name: 'Desactivar' }))
+    await user.click(screen.getByRole('button', { name: 'Desactivar especialidad' }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/specialties\/\d+\/deactivate$/), expect.objectContaining({ method: 'PATCH' }),
+    ))
+  })
+
 })
