@@ -84,7 +84,7 @@ La suite E2E contra backend y base de datos aislados crea y modifica datos sint�
 
 - [Frontend](frontend/README.md): ejecución, configuración y pruebas.
 - [Backend](backend/README.md): microservicios, puertos, base de datos y Swagger.
-- [Despliegue en el servidor local](docs/deploy-local-server.md).
+- [Despliegue en un servidor local](docs/deploy-local-server.md), con un [ejemplo específico para Hanrol Server](docs/deploy-hanrol-server.md).
 
 La rama [`cloud`](https://github.com/Hanrol/MediReservasApp/tree/cloud) contiene la configuración de AWS. Su documentación está en [`infra/README.md`](https://github.com/Hanrol/MediReservasApp/blob/cloud/infra/README.md); las instrucciones de AWS no se duplican en esta rama.
 

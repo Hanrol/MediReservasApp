@@ -135,6 +135,31 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void swaggerDocumentationGetIsPublic() {
+        var exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/swagger/doctors/v3/api-docs").build());
+        boolean[] continued = { false };
+
+        filterReturning(HttpStatus.INTERNAL_SERVER_ERROR).filter(exchange, ignored -> {
+            continued[0] = true;
+            return Mono.empty();
+        }).block();
+
+        assertEquals(true, continued[0]);
+        assertNull(exchange.getResponse().getStatusCode());
+    }
+
+    @Test
+    void swaggerDocumentationDoesNotAllowUnauthenticatedWrites() {
+        var exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.post("/swagger/doctors/v3/api-docs").build());
+
+        filterReturning(HttpStatus.INTERNAL_SERVER_ERROR).filter(exchange, ignored -> Mono.empty()).block();
+
+        assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
+    }
+
+    @Test
     void publicScheduleRouteDoesNotAllowUnauthenticatedWrites() {
         var exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.delete("/api/v3/schedule-slots/public").build());
