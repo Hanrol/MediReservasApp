@@ -23,6 +23,7 @@ jwt:
     expiration-ms: ${JWT_EXPIRATION_MS:3600000}
 
 server:
+    forward-headers-strategy: framework
     port: 9001
     
 eureka:
@@ -50,7 +51,7 @@ springdoc:
     api-docs:
         path: /v3/api-docs
     swagger-ui:
-        path: /swagger-ui/index.html
+        path: /swagger-ui.html
         config-url: ${SWAGGER_CONFIG_URL:/v3/api-docs/swagger-config}
         url: ${SWAGGER_API_DOCS_URL:/v3/api-docs}
 

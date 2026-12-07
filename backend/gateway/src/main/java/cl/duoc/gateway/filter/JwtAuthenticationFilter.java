@@ -2,6 +2,7 @@ package cl.duoc.gateway.filter;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -46,13 +47,11 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             "/api/v3/schedule-slots/public",
             "/api/v3/specialties/public/active",
             "/api/v3/contact-messages",
-            "/actuator/health",
-            "/swagger/**",
-            "/swagger-ui/**",
-            "/swagger-ui.html",
-            "/swagger-ui/index.html",
-            "/v3/api-docs/**",
-            "/webjards/**");
+            "/actuator/health");
+
+    private static final Pattern PUBLIC_SWAGGER_PATH = Pattern.compile(
+            "^/swagger/(?:auth|users|doctors|appointments|medical-records)/"
+                    + "(?:swagger-ui(?:\\.html|/.*)|v3/api-docs(?:/.*)?|webjars/.*)$");
 
     @Override
     public Mono<Void> filter(
@@ -61,7 +60,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
         String path = exchange.getRequest().getURI().getPath();
 
-        if (isPublicPath(path) && isPublicReadOnlyPath(path, exchange.getRequest().getMethod())) {
+        HttpMethod requestMethod = exchange.getRequest().getMethod();
+        if ((isPublicSwaggerPath(path) && isSafeReadMethod(requestMethod))
+                || (isPublicPath(path) && isPublicReadOnlyPath(path, requestMethod))) {
             return chain.filter(exchange);
         }
 
@@ -162,6 +163,14 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         });
     }
 
+    private boolean isPublicSwaggerPath(String path) {
+        return PUBLIC_SWAGGER_PATH.matcher(path).matches();
+    }
+
+    private boolean isSafeReadMethod(HttpMethod method) {
+        return HttpMethod.GET.equals(method) || HttpMethod.HEAD.equals(method);
+    }
+
     private Mono<Void> unauthorized(
             ServerWebExchange exchange,
             String message) {
@@ -170,9 +179,6 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     }
 
     private boolean isPublicReadOnlyPath(String path, HttpMethod method) {
-        if (path.startsWith("/swagger/")) {
-            return HttpMethod.GET.equals(method) || HttpMethod.HEAD.equals(method);
-        }
         if ("/api/v3/contact-messages".equals(path)) {
             return HttpMethod.POST.equals(method);
         }
