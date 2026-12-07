@@ -23,7 +23,6 @@ jwt:
     expiration-ms: ${JWT_EXPIRATION_MS:3600000}
 
 server:
-    forward-headers-strategy: framework
     port: 9001
     
 eureka:

@@ -17,7 +17,6 @@ spring:
 
 # Puerto del servidor
 server:
-  forward-headers-strategy: framework
   port: 9006
 
 # Eureka Client

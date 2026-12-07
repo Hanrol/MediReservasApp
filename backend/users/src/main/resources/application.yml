@@ -15,7 +15,6 @@ spring:
         locations: classpath:db/migration
 
 server:
-    forward-headers-strategy: framework
     port: 9002
 
 eureka:
