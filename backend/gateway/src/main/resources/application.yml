@@ -23,6 +23,42 @@ spring:
           enabled: false
 
       routes:
+        # Public OpenAPI documentation, with an isolated prefix per service.
+        - id: auth-swagger
+          uri: lb://auth-service
+          predicates:
+            - Path=/swagger/auth/**
+          filters:
+            - StripPrefix=2
+
+        - id: users-swagger
+          uri: lb://users-service
+          predicates:
+            - Path=/swagger/users/**
+          filters:
+            - StripPrefix=2
+
+        - id: doctors-swagger
+          uri: lb://doctors-service
+          predicates:
+            - Path=/swagger/doctors/**
+          filters:
+            - StripPrefix=2
+
+        - id: appointments-swagger
+          uri: lb://appointments-service
+          predicates:
+            - Path=/swagger/appointments/**
+          filters:
+            - StripPrefix=2
+
+        - id: medical-records-swagger
+          uri: lb://medical-records-service
+          predicates:
+            - Path=/swagger/medical-records/**
+          filters:
+            - StripPrefix=2
+
         # AUTH SERVICE
         - id: auth-service
           uri: lb://auth-service

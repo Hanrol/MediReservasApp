@@ -1,34 +1,32 @@
-# Despliegue en el servidor local
+# Despliegue en un servidor local
 
-Esta guía corresponde al backend local MediReservas en `hanrol-server.duckdns.org`. No describe AWS: la configuración AWS se mantiene en la rama `cloud`, dentro de `infra/README.md`.
+Guía general para desplegar MediReservas en un servidor Linux propio, con Docker Compose y un proxy HTTPS como Nginx. No cubre AWS; esa infraestructura se documenta en la rama `cloud`, dentro de `infra/README.md`.
 
-El sitio Hanrol Panel existente permanece en Nginx. Nginx recibe HTTPS y pasa `/api/v3/` al Gateway local; el Gateway solo escucha en `127.0.0.1:9013`.
+Para ver los valores y comandos concretos del servidor `hanrol-server.duckdns.org`, consulta [`deploy-hanrol-server.md`](deploy-hanrol-server.md).
 
 ## Requisitos
 
-- Ubuntu con Docker Engine y Docker Compose v2.
-- Nginx y HTTPS ya configurados para `hanrol-server.duckdns.org`.
-- Las imágenes backend publicadas en Docker Hub bajo `benjamincubillosduoc`.
+- Servidor Linux con Docker Engine y Docker Compose v2.
+- Un dominio o subdominio apuntando al servidor.
+- HTTPS y un proxy inverso (los ejemplos de rutas de esta guía usan Nginx).
+- Acceso al repositorio y a las imágenes publicadas en Docker Hub.
+- Recursos suficientes para ejecutar MySQL, Eureka y los microservicios. Revisa los límites de memoria de `compose.prod.yaml`.
 
-## 1. Preparar el backend y `.env`
+## 1. Preparar el backend
 
-Clona o actualiza el repositorio en `/opt/medireservas-app`. Desde su raíz, crea `.env` a partir de `.env.example` y reemplaza todos los valores de ejemplo:
+Clona el repositorio en una carpeta del servidor y crea `.env` a partir de `.env.example`. Reemplaza las contraseñas de base de datos, `JWT_SECRET` y credenciales del administrador inicial. Configura `DOCKERHUB_USER` y `IMAGE_TAG` según las imágenes que vas a desplegar.
 
 ```bash
-sudo cp -n .env.example .env
-sudo nano .env
-sudo chmod 600 .env
+cp -n .env.example .env
+nano .env
+chmod 600 .env
 ```
 
-`cp -n` evita sobrescribir un `.env` existente y sus secretos.
+No sobrescribas un `.env` existente, no compartas sus valores y no lo subas al repositorio.
 
-Configura contraseñas únicas para MySQL y sus bases, un `JWT_SECRET` aleatorio y las credenciales de la cuenta ADMIN inicial. `DOCKERHUB_USER` debe ser `benjamincubillosduoc`; para el primer despliegue, `IMAGE_TAG=latest` es válido. No compartas ni subas `.env`.
+## 2. Descargar y arrancar servicios
 
-Las imágenes son públicas, por lo que Docker Hub no requiere login desde el servidor.
-
-## 2. Descargar e iniciar servicios
-
-Desde `/opt/medireservas-app`:
+Desde la raíz del repositorio:
 
 ```bash
 sudo docker compose --env-file .env -f compose.prod.yaml config --quiet
@@ -37,49 +35,52 @@ sudo docker compose --env-file .env -f compose.prod.yaml up -d
 sudo docker compose --env-file .env -f compose.prod.yaml ps
 ```
 
-MySQL debe aparecer `healthy`; los servicios Java deben quedar `Up`. El Gateway se publica solo en `127.0.0.1:9013`; no abras ese puerto en UFW ni en el router. Los límites configurados para el stack suman aproximadamente 4,6 GiB como máximo; comprueba el consumo real con `docker stats`.
+Confirma que MySQL esté `healthy` y los servicios Java estén `Up`. El Gateway está pensado para quedar accesible solo desde el propio servidor en `127.0.0.1:9013`; no publiques MySQL, Eureka ni los puertos internos de los microservicios.
 
-Comprobación local del Gateway:
+Prueba el Gateway desde el servidor:
 
 ```bash
 curl -i http://127.0.0.1:9013/actuator/health
 ```
 
-Si un servicio no inicia:
+Para revisar errores de arranque:
 
 ```bash
 sudo docker compose --env-file .env -f compose.prod.yaml logs --tail=100
 ```
 
-## 3. Compilar y copiar el frontend local
+## 3. Compilar y copiar el frontend
 
-En el PC de desarrollo, desde `frontend/`, instala dependencias y genera el build **sin** `VITE_API_URL`. La app usará `/api/v3` en el mismo dominio:
+En el equipo de desarrollo, desde `frontend/`, instala dependencias y compila sin definir `VITE_API_URL` si el frontend y el backend compartirán el mismo dominio. Así, las llamadas a la API usan `/api/v3` relativo al dominio.
 
 ```bash
 npm ci
 npm run build
 ```
 
-En PowerShell, prepara el directorio final bajo la raíz Nginx existente:
+Copia el contenido de `frontend/dist/` a la carpeta que servirá el proxy web. Sustituye `<SSH_PORT>`, `<USER>`, `<HOST>` y `<FRONTEND_DIST>` por los datos de tu servidor:
 
 ```powershell
-ssh -p 24400 hanrol@hanrol-server.duckdns.org "sudo mkdir -p /opt/hanrol-panel/frontend/dist/medireservas && sudo chown -R hanrol:hanrol /opt/hanrol-panel/frontend/dist/medireservas"
+scp -P <SSH_PORT> -r .\dist\* <USER>@<HOST>:<FRONTEND_DIST>/
 ```
 
-Desde `frontend/`, copia el contenido de `dist/`:
+Esta versión del frontend usa la ruta base `/MediReservasApp/`; conserva esa ruta pública en el proxy o cambia la configuración `base` de Vite si quieres desplegarlo en otra ruta.
 
-```powershell
-scp -P 24400 -r .\dist\* hanrol@hanrol-server.duckdns.org:/opt/hanrol-panel/frontend/dist/medireservas/
-```
+## 4. Configurar el proxy HTTPS
 
-Esta carpeta está separada de los archivos de Hanrol Panel. No reemplaces `/opt/hanrol-panel/frontend/dist/index.html` ni su contenido existente.
-
-## 4. Añadir rutas a Nginx
-
-Haz una copia de seguridad de `/etc/nginx/sites-available/hanrol-panel` y agrega las ubicaciones siguientes dentro del `server` HTTPS existente. Conserva sus ubicaciones `/`, `/api/` y `/resourcepacks/`.
+En el bloque `server` HTTPS de Nginx, ajusta el nombre de dominio y la ruta local de los archivos del frontend. Conserva las demás rutas que ya use tu servidor.
 
 ```nginx
 location ^~ /api/v3/ {
+    proxy_pass http://127.0.0.1:9013;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+
+location ^~ /swagger/ {
     proxy_pass http://127.0.0.1:9013;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
@@ -93,40 +94,48 @@ location = /MediReservasApp {
 }
 
 location ^~ /MediReservasApp/ {
-    alias /opt/hanrol-panel/frontend/dist/medireservas/;
+    alias <FRONTEND_DIST>/;
     index index.html;
 }
 ```
 
-No agregues un `try_files` al bloque con `alias`: la app usa `HashRouter` y los assets estáticos se deben servir directamente. La ubicación `/api/v3/` es más específica que la `/api/` de Hanrol Panel, por lo que las rutas actuales de Uvicorn se conservan.
+No agregues `try_files` al bloque que usa `alias`: la SPA usa `HashRouter` y sus assets deben servirse directamente. Si el servidor ya tiene una ruta `/api/`, la ubicación más específica `/api/v3/` permite conservarla.
 
-Valida y recarga:
+Valida y recarga Nginx:
 
 ```bash
 sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-## 5. CORS y destinos frontend
+## 5. CORS y Swagger
 
-El Gateway local debe permitir los dos orígenes de navegador usados por el proyecto:
-
-```text
-https://hanrol.github.io,https://hanrol-server.duckdns.org
-```
-
-La lista se configura en `CORS_ALLOWED_ORIGINS` de `compose.prod.yaml`; si se cambia, recrea el Gateway:
+Configura `CORS_ALLOWED_ORIGINS` en `compose.prod.yaml` con los orígenes desde donde se abrirá el frontend. Si se modifica, recrea Gateway:
 
 ```bash
 sudo docker compose --env-file .env -f compose.prod.yaml up -d --force-recreate gateway
 ```
 
-GitHub Pages tiene su propio build y su `VITE_API_URL` se define en el workflow de la rama configurada. Las bases de datos del backend AWS y del backend local son independientes; no se debe alternar automáticamente entre ellos como si compartieran el mismo estado.
+Swagger queda disponible en el dominio configurado con estas rutas:
 
-## 6. Verificación
+- `/swagger/auth/swagger-ui/index.html`
+- `/swagger/users/swagger-ui/index.html`
+- `/swagger/doctors/swagger-ui/index.html`
+- `/swagger/appointments/swagger-ui/index.html`
+- `/swagger/medical-records/swagger-ui/index.html`
 
-- Frontend local: `https://hanrol-server.duckdns.org/MediReservasApp/`
-- API local: `https://hanrol-server.duckdns.org/api/v3/`
-- Health de Gateway desde el servidor: `http://127.0.0.1:9013/actuator/health`
-- Verifica login y una operación API; comprueba la consola del navegador si aparece un error CORS.
-- Observa memoria y estado con `docker stats` y `docker compose ... ps`.
+Las rutas de Swagger son públicas para lectura. Las llamadas de prueba siguen pasando por la API y sujetas a sus reglas de autenticación y autorización. No publiques directamente los puertos de los microservicios.
+
+## 6. Actualizaciones y verificación
+
+El workflow `backend-images.yml` construye y publica imágenes al hacer push a `main` cuando cambian archivos bajo `backend/`. El CI no actualiza automáticamente los contenedores del servidor. Después de que termine correctamente, ejecuta `pull` y `up -d` (paso 2) en el servidor.
+
+Para una actualización del frontend, vuelve a ejecutar `npm run build` y copia los nuevos archivos al directorio publicado. Si cambiaste Nginx, valida la configuración antes de recargarla.
+
+Verifica en el navegador:
+
+- Frontend: `https://<DOMAIN>/MediReservasApp/`
+- API: `https://<DOMAIN>/api/v3/`
+- Swagger UI: `https://<DOMAIN>/swagger/doctors/swagger-ui/index.html`
+
+La configuración del backend AWS es independiente de este despliegue local; sus bases de datos y servicios no comparten estado automáticamente.

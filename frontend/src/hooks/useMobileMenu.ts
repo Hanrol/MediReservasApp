@@ -17,18 +17,11 @@ export function useMobileMenu<T extends HTMLElement>() {
       if (window.innerWidth >= 1024) closeMenu()
     }
 
-    function closeOnOutsideClick(event: MouseEvent) {
-      const container = menuContainer.current
-      if (container && !container.contains(event.target as Node)) closeMenu()
-    }
-
     document.addEventListener('keydown', closeOnEscape)
-    document.addEventListener('click', closeOnOutsideClick)
     window.addEventListener('resize', closeOnResize)
 
     return () => {
       document.removeEventListener('keydown', closeOnEscape)
-      document.removeEventListener('click', closeOnOutsideClick)
       window.removeEventListener('resize', closeOnResize)
     }
   }, [closeMenu])

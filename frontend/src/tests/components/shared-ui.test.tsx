@@ -5,9 +5,12 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { AppointmentStatus } from '../../components/appointments/AppointmentStatus'
 import { ScheduleSelector } from '../../components/appointments/ScheduleSelector'
+import DashboardLayout from '../../components/layout/DashboardLayout'
 import PublicHeader from '../../components/layout/PublicHeader'
 import Modal from '../../components/ui/Modal'
 import { AuthContext } from '../../contexts/auth-context'
+import { mockUsers } from '../../data/mockUsers'
+import { ROUTES } from '../../constants/routes'
 
 const anonymousAuth = {
   session: null,
@@ -29,6 +32,7 @@ describe('Navegación y componentes compartidos', () => {
     )
 
     expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /MediReservas/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Abrir menú principal' })).toHaveAttribute('aria-expanded', 'false')
   })
 
@@ -45,6 +49,36 @@ describe('Navegación y componentes compartidos', () => {
     await userEvent.click(button)
     expect(button).toHaveAttribute('aria-expanded', 'true')
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar menú principal' }))
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('CP-053 · RNF-03 · menú móvil del panel permanece abierto y cierra al tocar el fondo', async () => {
+    const admin = mockUsers.find((user) => user.role === 'ADMIN')!
+    const authValue = {
+      session: {
+        token: 'test-token', userId: admin.userId, authUserId: admin.authUserId, run: admin.run,
+        firstName: admin.firstName, lastName: admin.lastName, email: admin.email, role: admin.role, active: admin.active,
+      },
+      user: admin,
+      isAuthenticated: true,
+      startSession: vi.fn(),
+      logout: vi.fn(),
+      refreshSession: vi.fn(),
+    }
+    render(
+      <MemoryRouter>
+        <AuthContext.Provider value={authValue}>
+          <DashboardLayout currentPath={ROUTES.dashboard}>Contenido</DashboardLayout>
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    )
+
+    const button = screen.getByRole('button', { name: 'Abrir menú de navegación' })
+    await userEvent.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('complementary', { name: 'Menú del panel' })).toBeVisible()
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Cerrar menú de navegación' })[1])
     expect(button).toHaveAttribute('aria-expanded', 'false')
   })
 

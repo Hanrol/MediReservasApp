@@ -58,6 +58,8 @@ services:
       DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       MASTER_ADMIN_EMAIL: ${MASTER_ADMIN_EMAIL:?Set MASTER_ADMIN_EMAIL in .env}
+      SWAGGER_CONFIG_URL: /swagger/auth/v3/api-docs/swagger-config
+      SWAGGER_API_DOCS_URL: /swagger/auth/v3/api-docs
 
   users:
     <<: *backend
@@ -75,6 +77,8 @@ services:
       MASTER_ADMIN_LAST_NAME: ${MASTER_ADMIN_LAST_NAME:-Maestro}
       MASTER_ADMIN_DEPARTMENT: ${MASTER_ADMIN_DEPARTMENT:-Administración}
       MASTER_ADMIN_POSITION: ${MASTER_ADMIN_POSITION:-Administrador maestro}
+      SWAGGER_CONFIG_URL: /swagger/users/v3/api-docs/swagger-config
+      SWAGGER_API_DOCS_URL: /swagger/users/v3/api-docs
 
   doctors:
     <<: *backend
@@ -85,6 +89,8 @@ services:
       DB_URL: jdbc:mysql://mysql:3306/doctors_db
       DB_USER: doctors_app
       DB_PASSWORD: ${DOCTORS_DB_PASSWORD:?Set DOCTORS_DB_PASSWORD in .env}
+      SWAGGER_CONFIG_URL: /swagger/doctors/v3/api-docs/swagger-config
+      SWAGGER_API_DOCS_URL: /swagger/doctors/v3/api-docs
 
   appointments:
     <<: *backend
@@ -95,6 +101,8 @@ services:
       DB_URL: jdbc:mysql://mysql:3306/appointments_db
       DB_USER: appointments_app
       DB_PASSWORD: ${APPOINTMENTS_DB_PASSWORD:?Set APPOINTMENTS_DB_PASSWORD in .env}
+      SWAGGER_CONFIG_URL: /swagger/appointments/v3/api-docs/swagger-config
+      SWAGGER_API_DOCS_URL: /swagger/appointments/v3/api-docs
 
   medical-records:
     <<: *backend
@@ -105,6 +113,8 @@ services:
       DB_URL: jdbc:mysql://mysql:3306/medical_records_db
       DB_USER: medical_records_app
       DB_PASSWORD: ${MEDICAL_RECORDS_DB_PASSWORD:?Set MEDICAL_RECORDS_DB_PASSWORD in .env}
+      SWAGGER_CONFIG_URL: /swagger/medical-records/v3/api-docs/swagger-config
+      SWAGGER_API_DOCS_URL: /swagger/medical-records/v3/api-docs
 
   gateway:
     <<: *backend

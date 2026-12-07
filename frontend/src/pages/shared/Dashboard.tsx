@@ -74,7 +74,7 @@ function Dashboard() {
       <section className="mt-10" aria-labelledby="quick-access-title">
         <p className="text-sm font-bold uppercase tracking-widest text-primary">Funciones</p>
         <h2 className="mt-2 text-2xl font-bold" id="quick-access-title">Accesos principales</h2>
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
           {config.actions.map((action) => <DashboardActionLink action={action} key={action.title} />)}
         </div>
       </section>

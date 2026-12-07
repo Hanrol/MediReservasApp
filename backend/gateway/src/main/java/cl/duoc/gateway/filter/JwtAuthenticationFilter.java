@@ -47,6 +47,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             "/api/v3/specialties/public/active",
             "/api/v3/contact-messages",
             "/actuator/health",
+            "/swagger/**",
             "/swagger-ui/**",
             "/swagger-ui.html",
             "/swagger-ui/index.html",
@@ -169,6 +170,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     }
 
     private boolean isPublicReadOnlyPath(String path, HttpMethod method) {
+        if (path.startsWith("/swagger/")) {
+            return HttpMethod.GET.equals(method) || HttpMethod.HEAD.equals(method);
+        }
         if ("/api/v3/contact-messages".equals(path)) {
             return HttpMethod.POST.equals(method);
         }

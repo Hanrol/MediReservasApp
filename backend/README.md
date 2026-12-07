@@ -63,7 +63,17 @@ Swagger UI de Doctors: `http://localhost:9003/swagger-ui/index.html`
 
 OpenAPI JSON: `http://localhost:9003/v3/api-docs`
 
-Otros servicios con Swagger usan el mismo sufijo `/swagger-ui/index.html` en su puerto local. El Compose de producción no publica esos puertos ni expone Swagger por el Gateway.
+Otros servicios con Swagger usan el mismo sufijo `/swagger-ui/index.html` en su puerto local. En producción, el Gateway publica la documentación bajo prefijos separados sin exponer los puertos internos:
+
+| Servicio | Swagger UI en el servidor |
+| --- | --- |
+| Auth | `/swagger/auth/swagger-ui/index.html` |
+| Users | `/swagger/users/swagger-ui/index.html` |
+| Doctors | `/swagger/doctors/swagger-ui/index.html` |
+| Appointments | `/swagger/appointments/swagger-ui/index.html` |
+| Medical records | `/swagger/medical-records/swagger-ui/index.html` |
+
+Para acceso desde Internet, Nginx debe enviar `/swagger/` al Gateway; consulta [`../docs/deploy-local-server.md`](../docs/deploy-local-server.md).
 
 En Windows también existe `backend/start-backend.ps1`, que inicia MySQL y los servicios Spring en procesos Maven locales. Desde `backend/`:
 
@@ -131,4 +141,4 @@ docker compose --env-file .env -f compose.prod.yaml pull
 docker compose --env-file .env -f compose.prod.yaml up -d
 ```
 
-El Gateway queda ligado a `127.0.0.1:9013` para que Nginx sea el punto de entrada. Para los pasos específicos del servidor local, incluida la integración con el Nginx existente, consulta [`../docs/deploy-local-server.md`](../docs/deploy-local-server.md). AWS se documenta aparte en la rama `cloud`, dentro de `infra/README.md`.
+El Gateway queda ligado a `127.0.0.1:9013` para que Nginx sea el punto de entrada. Para el despliegue local, consulta la [guía general](../docs/deploy-local-server.md) y el [ejemplo específico de Hanrol Server](../docs/deploy-hanrol-server.md). AWS se documenta aparte en la rama `cloud`, dentro de `infra/README.md`.
