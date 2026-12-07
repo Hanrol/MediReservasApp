@@ -11,22 +11,22 @@ function Home() {
 
   return (
     <PublicLayout currentPage="home">
-        <section className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-2 lg:px-8 lg:py-28" aria-labelledby="hero-title">
+        <section className="mx-auto grid max-w-7xl items-center gap-8 px-5 py-10 sm:gap-12 sm:px-6 sm:py-24 lg:grid-cols-2 lg:px-8 lg:py-28" aria-labelledby="hero-title">
           <div>
             <p className="mb-4 text-sm font-bold uppercase tracking-widest text-primary">Atención médica más cerca de ti</p>
-            <h1 className="max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl" id="hero-title">Reserva tu hora médica de forma rápida y simple</h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-muted">
+            <h1 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-5xl lg:text-6xl" id="hero-title">Reserva tu hora médica de forma rápida y simple</h1>
+            <p className="mt-5 max-w-xl text-lg leading-8 text-muted sm:mt-6">
               Encuentra especialistas, revisa sus horarios disponibles y solicita tu próxima atención desde cualquier dispositivo.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row">
               <Link className="inline-flex justify-center rounded-xl bg-primary px-6 py-3 font-semibold text-white shadow-sm transition hover:bg-primary-dark" to={`${ROUTES.medicalDirectory}#medicos`}>Buscar un médico</Link>
               <Link className="inline-flex justify-center rounded-xl border border-line bg-white px-6 py-3 font-semibold text-ink transition hover:border-primary hover:text-primary-dark" to={`${ROUTES.medicalDirectory}#especialidades`}>Ver especialidades</Link>
             </div>
           </div>
 
-          <div className="rounded-3xl bg-primary-dark p-6 text-white shadow-xl sm:p-10" aria-label="Resumen del servicio de reservas médicas">
-            <p className="text-2xl font-bold">Tu salud, organizada en un solo lugar</p>
-            <ul className="mt-8 space-y-5">
+          <div className="rounded-3xl bg-primary-dark p-5 text-white shadow-xl sm:p-10" aria-label="Resumen del servicio de reservas médicas">
+            <p className="text-xl font-bold sm:text-2xl">Tu salud, organizada en un solo lugar</p>
+            <ul className="mt-6 space-y-4 sm:mt-8 sm:space-y-5">
               <li className="flex items-center gap-4"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 font-bold">1</span>Busca por médico o especialidad.</li>
               <li className="flex items-center gap-4"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 font-bold">2</span>Elige una fecha y hora disponible.</li>
               <li className="flex items-center gap-4"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15 font-bold">3</span>Consulta el estado de tus reservas.</li>

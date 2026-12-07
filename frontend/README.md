@@ -43,7 +43,7 @@ npm run build
 npm run preview
 ```
 
-Para desplegar una copia local detrás de Nginx, compila sin `VITE_API_URL` para que use `/api/v3` y consulta [`../docs/deploy-local-server.md`](../docs/deploy-local-server.md).
+Para desplegar una copia local detrás de Nginx, compila sin `VITE_API_URL` para que use `/api/v3` y consulta la [guía general de despliegue](../docs/deploy-local-server.md) o el [ejemplo de Hanrol Server](../docs/deploy-hanrol-server.md).
 
 ## Sesión y rutas
 

@@ -28,7 +28,7 @@ function PublicHeader({
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8" aria-label="Navegación principal">
         <Link className="flex items-center gap-2 text-lg font-bold text-primary-dark sm:text-xl" to={ROUTES.home} aria-label="Ir al inicio de MediReservas">
           <span className="grid size-10 place-items-center rounded-xl bg-primary text-xl text-white" aria-hidden="true">+</span>
-          <span className="hidden sm:inline">MediReservas</span>
+          <span>MediReservas</span>
         </Link>
 
         <ul className="hidden items-center gap-8 text-sm font-medium text-muted lg:flex">

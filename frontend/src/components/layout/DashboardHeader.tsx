@@ -5,10 +5,10 @@ import { DASHBOARD_CONFIG } from '../../constants/roles'
 
 interface DashboardHeaderProps {
   menuOpen: boolean
-  onOpenMenu: () => void
+  onToggleMenu: () => void
 }
 
-function DashboardHeader({ menuOpen, onOpenMenu }: DashboardHeaderProps) {
+function DashboardHeader({ menuOpen, onToggleMenu }: DashboardHeaderProps) {
   const { user, logout } = useAuth()
   const config = user ? DASHBOARD_CONFIG[user.role] : null
 
@@ -22,8 +22,8 @@ function DashboardHeader({ menuOpen, onOpenMenu }: DashboardHeaderProps) {
             className="grid size-10 place-items-center rounded-xl border border-line bg-white text-xl text-primary-dark transition hover:bg-primary-light lg:hidden"
             type="button"
             aria-expanded={menuOpen}
-            aria-label="Abrir menú de navegación"
-            onClick={onOpenMenu}
+            aria-label={menuOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
+            onClick={onToggleMenu}
           >
             ☰
           </button>
