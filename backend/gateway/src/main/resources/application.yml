@@ -27,37 +27,42 @@ spring:
         - id: auth-swagger
           uri: lb://auth-service
           predicates:
-            - Path=/swagger/auth/**
+            - Path=/swagger/auth/swagger-ui/**,/swagger/auth/swagger-ui.html,/swagger/auth/v3/api-docs/**,/swagger/auth/webjars/**
           filters:
             - StripPrefix=2
+            - SetRequestHeader=X-Forwarded-Prefix,/swagger/auth
 
         - id: users-swagger
           uri: lb://users-service
           predicates:
-            - Path=/swagger/users/**
+            - Path=/swagger/users/swagger-ui/**,/swagger/users/swagger-ui.html,/swagger/users/v3/api-docs/**,/swagger/users/webjars/**
           filters:
             - StripPrefix=2
+            - SetRequestHeader=X-Forwarded-Prefix,/swagger/users
 
         - id: doctors-swagger
           uri: lb://doctors-service
           predicates:
-            - Path=/swagger/doctors/**
+            - Path=/swagger/doctors/swagger-ui/**,/swagger/doctors/swagger-ui.html,/swagger/doctors/v3/api-docs/**,/swagger/doctors/webjars/**
           filters:
             - StripPrefix=2
+            - SetRequestHeader=X-Forwarded-Prefix,/swagger/doctors
 
         - id: appointments-swagger
           uri: lb://appointments-service
           predicates:
-            - Path=/swagger/appointments/**
+            - Path=/swagger/appointments/swagger-ui/**,/swagger/appointments/swagger-ui.html,/swagger/appointments/v3/api-docs/**,/swagger/appointments/webjars/**
           filters:
             - StripPrefix=2
+            - SetRequestHeader=X-Forwarded-Prefix,/swagger/appointments
 
         - id: medical-records-swagger
           uri: lb://medical-records-service
           predicates:
-            - Path=/swagger/medical-records/**
+            - Path=/swagger/medical-records/swagger-ui/**,/swagger/medical-records/swagger-ui.html,/swagger/medical-records/v3/api-docs/**,/swagger/medical-records/webjars/**
           filters:
             - StripPrefix=2
+            - SetRequestHeader=X-Forwarded-Prefix,/swagger/medical-records
 
         # AUTH SERVICE
         - id: auth-service
