@@ -4,8 +4,13 @@ import type { Doctor } from '../../types/doctor'
 import { validateAppointmentForm } from '../../utils/appointmentForm'
 import {
   validateContact,
+  getLocalDateString,
   validateLogin,
+  normalizeRun,
+  validateDoctor,
+  validateManagedUser,
   validateRegistration,
+  validateSpecialty,
 } from '../../utils/validations'
 
 const validRegistration = {
@@ -115,5 +120,91 @@ describe('Validaciones de formularios', () => {
     )
 
     expect(errors).toEqual({})
+  })
+
+  it('normaliza RUN y fechas locales sin depender de UTC', () => {
+    expect(normalizeRun('18.265.432-9')).toBe('18265432-9')
+    expect(normalizeRun('k')).toBe('K')
+    expect(getLocalDateString(new Date(2026, 0, 5))).toBe('2026-01-05')
+  })
+
+  it('valida errores de extensión, teléfono, fecha y campos opcionales del registro', () => {
+    const errors = validateRegistration({
+      ...validRegistration,
+      run: '',
+      firstName: 'A'.repeat(81),
+      lastName: 'B'.repeat(81),
+      birthDate: '2999-01-01',
+      phone: '123',
+      address: 'a'.repeat(151),
+      email: 'a'.repeat(101),
+      password: 'x'.repeat(101),
+      passwordConfirmation: '',
+    })
+    expect(errors).toMatchObject({
+      run: 'El RUN es obligatorio.',
+      firstName: 'El nombre no puede superar 80 caracteres.',
+      lastName: 'Los apellidos no pueden superar 80 caracteres.',
+      birthDate: 'La fecha de nacimiento debe ser anterior a hoy.',
+      phone: 'Ingresa un teléfono válido de 9 a 12 dígitos.',
+      address: 'La dirección no puede superar 150 caracteres.',
+      email: 'El correo no puede superar 100 caracteres.',
+      password: 'La contraseña debe tener entre 6 y 100 caracteres.',
+      passwordConfirmation: 'Confirma tu contraseña.',
+    })
+  })
+
+  it('valida usuarios administrados en creación y edición', () => {
+    const values = {
+      run: '123',
+      firstName: 'Ana1',
+      lastName: '',
+      email: 'invalido',
+      phone: '12',
+      address: 'a'.repeat(151),
+      password: '',
+    }
+    expect(validateManagedUser(values)).toMatchObject({
+      run: 'Ingresa un RUN chileno válido.',
+      firstName: 'El nombre contiene caracteres no permitidos.',
+      lastName: 'Los apellidos son obligatorios.',
+      email: 'Ingresa un correo electrónico válido.',
+      phone: 'Ingresa un teléfono válido de 9 a 12 dígitos.',
+      address: 'La dirección no puede superar 150 caracteres.',
+      password: 'La contraseña temporal es obligatoria.',
+    })
+    expect(validateManagedUser({ ...values, password: 'x' }, true).password)
+      .toBe('La contraseña debe tener entre 6 y 100 caracteres.')
+  })
+
+  it('valida longitud de especialidad y doctor', () => {
+    expect(validateSpecialty({
+      specialtyId: 1, specialtyName: ' ', description: 'x'.repeat(301), active: true,
+    })).toMatchObject({
+      specialtyName: 'El nombre de la especialidad es obligatorio.',
+      description: 'La descripción no puede superar 300 caracteres.',
+    })
+    expect(validateDoctor({
+      ...doctor,
+      userId: 0,
+      firstName: '1'.repeat(81),
+      lastName: '',
+      run: '',
+      email: '',
+      phone: '123',
+      medicalLicenseNumber: '',
+      specialtyIds: [],
+      admissionDate: '2999-01-01',
+    })).toMatchObject({
+      userId: 'Selecciona un usuario médico.',
+      firstName: 'El nombre no puede superar 80 caracteres.',
+      lastName: 'Los apellidos son obligatorios.',
+      run: 'El RUN es obligatorio.',
+      email: 'El correo electrónico es obligatorio.',
+      phone: 'Ingresa un teléfono válido de 9 a 12 dígitos.',
+      medicalLicenseNumber: 'El registro médico es obligatorio.',
+      specialtyId: 'Selecciona al menos una especialidad.',
+      admissionDate: 'La fecha de ingreso no puede ser futura.',
+    })
   })
 })
